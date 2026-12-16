@@ -37,7 +37,7 @@ class ConfigManager:
         # First, try to load from config file
         if self.config_file.exists():
             try:
-                with open(self.config_file, "r") as f:
+                with open(self.config_file) as f:
                     data = json.load(f)
                     # Convert account dicts to Account objects
                     accounts = {}
