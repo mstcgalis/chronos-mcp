@@ -12,9 +12,11 @@ from caldav.calendarobjectresource import Event as CalDAVEvent
 from icalendar import Calendar as iCalendar  # type: ignore[import-untyped]
 from icalendar import Event as iEvent  # type: ignore[import-untyped]
 
+from .access import enforce_no_send
 from .caldav_utils import get_item_with_fallback
 from .calendars import CalendarManager
 from .exceptions import (
+    AccessDeniedError,
     CalendarNotFoundError,
     EventCreationError,
     EventDeletionError,
@@ -31,6 +33,14 @@ from .utils import (
 )
 
 logger = setup_logging()
+
+
+def _event_has_attendees(caldav_event) -> bool:
+    """Check whether a CalDAV event's raw iCalendar data contains attendees."""
+    ical = iCalendar.from_ical(caldav_event.data)
+    return any(
+        component.name == "VEVENT" and bool(component.get("attendee")) for component in ical.walk()
+    )
 
 
 class EventManager:
@@ -71,6 +81,7 @@ class EventManager:
         """
         request_id = request_id or str(uuid.uuid4())
 
+        enforce_no_send(bool(attendees))
         try:
             tz = resolve_timezone(timezone_name)
         except ValueError as e:
@@ -347,6 +358,7 @@ class EventManager:
         try:
             # Use utility function to find event with automatic fallback
             event = get_item_with_fallback(calendar, event_uid, "event", request_id=request_id)
+            enforce_no_send(_event_has_attendees(event))
             event.delete()
             logger.info(
                 f"Deleted event '{event_uid}'",
@@ -359,6 +371,8 @@ class EventManager:
 
         except EventNotFoundError:
             raise  # Re-raise our own exception
+        except AccessDeniedError:
+            raise
         except caldav.lib.error.AuthorizationError as e:
             logger.error(
                 f"Authorization error deleting event '{event_uid}': {e}",
@@ -429,6 +443,8 @@ class EventManager:
                     "Could not parse existing event data",
                     request_id=request_id,
                 )
+
+            enforce_no_send(attendees is not None or "attendee" in existing_event)
 
             # Validate RRULE if provided
             if recurrence_rule is not None:
@@ -530,6 +546,8 @@ class EventManager:
         except EventNotFoundError:
             raise
         except EventCreationError:
+            raise
+        except AccessDeniedError:
             raise
         except Exception as e:
             logger.error(
