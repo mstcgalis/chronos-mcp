@@ -32,11 +32,6 @@ def test_create_and_delete_event(smoke_env):
         events.delete_event(calendar_uid, event.uid, account_alias="smoke")
 
 
-@pytest.mark.xfail(
-    reason="update_event writes LAST-MODIFIED in a format vobject cannot parse; "
-    "see PR #37 (fix: update_event corrupts LAST-MODIFIED)",
-    strict=True,
-)
 def test_update_event(smoke_env):
     events = smoke_env["events"]
     calendar_uid = smoke_env["calendar_uid"]
