@@ -521,6 +521,7 @@ class BulkOperationManager:
                     recurrence_rule=event.get("recurrence_rule"),
                     attendees=event.get("attendees", []),
                     related_to=event.get("related_to", []),
+                    timezone_name=event.get("timezone"),
                     account_alias=account_alias,
                 )
 

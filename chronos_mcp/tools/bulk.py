@@ -71,6 +71,12 @@ async def bulk_create_events(
     mode: str = Field("continue", description="Operation mode: continue, fail_fast"),
     validate_before_execute: bool = Field(True, description="Validate events before creation"),
     account: Optional[str] = Field(None, description="Account alias"),
+    timezone: Optional[str] = Field(
+        None,
+        description="IANA timezone name (e.g. 'Europe/Prague') or a fixed UTC offset "
+        "(e.g. '+02:00') for all events. Times without an offset are local to it; "
+        "without it they are UTC. An event's own 'timezone' key wins.",
+    ),
 ) -> Dict[str, Any]:
     """Create multiple events in bulk"""
     request_id = str(uuid.uuid4())
@@ -120,7 +126,19 @@ async def bulk_create_events(
         # Parse datetime fields and attendees JSON in events
         import json
 
-        from ..utils import parse_datetime
+        from ..utils import parse_datetime, resolve_timezone
+
+        # A direct call that omits the argument gets the Field object, not None
+        default_timezone = timezone if isinstance(timezone, str) else None
+        try:
+            resolve_timezone(default_timezone)
+        except ValueError as e:
+            return {
+                "success": False,
+                "error": str(e),
+                "error_code": "VALIDATION_ERROR",
+                "request_id": request_id,
+            }
 
         parsed_events = []
         for event in events:
@@ -132,11 +150,17 @@ async def bulk_create_events(
             if "end" in parsed_event:
                 parsed_event["dtend"] = parsed_event.pop("end")
 
+            if default_timezone and not parsed_event.get("timezone"):
+                parsed_event["timezone"] = default_timezone
+            keep_naive = bool(parsed_event.get("timezone"))
+
             # Parse datetime fields
             if "dtstart" in parsed_event and isinstance(parsed_event["dtstart"], str):
-                parsed_event["dtstart"] = parse_datetime(parsed_event["dtstart"])
+                parsed_event["dtstart"] = parse_datetime(
+                    parsed_event["dtstart"], keep_naive=keep_naive
+                )
             if "dtend" in parsed_event and isinstance(parsed_event["dtend"], str):
-                parsed_event["dtend"] = parse_datetime(parsed_event["dtend"])
+                parsed_event["dtend"] = parse_datetime(parsed_event["dtend"], keep_naive=keep_naive)
 
             # Parse alarm_minutes if it's a string
             if "alarm_minutes" in parsed_event and isinstance(parsed_event["alarm_minutes"], str):
