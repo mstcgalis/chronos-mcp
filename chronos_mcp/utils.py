@@ -18,8 +18,12 @@ logger = setup_logging()
 _OFFSET_RE = re.compile(r"^(?:UTC)?([+-])(\d{1,2}):?(\d{2})$", re.IGNORECASE)
 
 
-def parse_datetime(dt_str: Union[str, datetime]) -> datetime:
-    """Parse datetime string or return datetime object"""
+def parse_datetime(dt_str: Union[str, datetime], keep_naive: bool = False) -> datetime:
+    """Parse datetime string or return datetime object
+
+    A string without an offset is read as UTC. With keep_naive it stays naive,
+    so that a caller-supplied timezone can be attached later (see apply_timezone).
+    """
     if isinstance(dt_str, datetime):
         return dt_str
 
@@ -27,7 +31,7 @@ def parse_datetime(dt_str: Union[str, datetime]) -> datetime:
     try:
         dt = parser.parse(dt_str.strip("\"'"))
         # Ensure timezone awareness
-        if dt.tzinfo is None:
+        if dt.tzinfo is None and not keep_naive:
             dt = dt.replace(tzinfo=timezone.utc)
         return dt
     except Exception as e:

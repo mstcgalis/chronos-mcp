@@ -96,8 +96,8 @@ async def create_event(
                     "error_code": "VALIDATION_ERROR",
                     "request_id": request_id,
                 }
-        start_dt = parse_datetime(start)
-        end_dt = parse_datetime(end)
+        start_dt = parse_datetime(start, keep_naive=timezone is not None)
+        end_dt = parse_datetime(end, keep_naive=timezone is not None)
 
         # Parse attendees from JSON
         attendees_list = None
@@ -408,8 +408,8 @@ async def update_event(
     request_id = str(uuid.uuid4())
 
     try:
-        start_dt = parse_datetime(start) if start else None
-        end_dt = parse_datetime(end) if end else None
+        start_dt = parse_datetime(start, keep_naive=timezone is not None) if start else None
+        end_dt = parse_datetime(end, keep_naive=timezone is not None) if end else None
         alarm_mins = int(alarm_minutes) if alarm_minutes else None
         attendees = json.loads(attendees_json) if attendees_json else None
 
@@ -482,7 +482,7 @@ async def create_recurring_event(
             }
 
         summary = InputValidator.validate_text_field(summary, "summary", required=True)
-        start_dt = parse_datetime(start)
+        start_dt = parse_datetime(start, keep_naive=timezone is not None)
         end_dt = start_dt + timedelta(minutes=duration_minutes)
         alarm_mins = int(alarm_minutes) if alarm_minutes else None
         attendees_list = json.loads(attendees_json) if attendees_json else None

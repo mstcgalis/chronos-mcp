@@ -102,9 +102,9 @@ class EventManager:
                 event.add("dtstart", start.date())
                 event.add("dtend", end.date())
             else:
-                if start.tzinfo is not None and start.tzinfo != timezone.utc:
+                # No zone requested: store UTC, even if the input had a named zone
+                if tz is None:
                     start = start.astimezone(timezone.utc)
-                if end.tzinfo is not None and end.tzinfo != timezone.utc:
                     end = end.astimezone(timezone.utc)
                 event.add("dtstart", start)
                 event.add("dtend", end)
