@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Task due times with a UTC offset are stored in UTC instead of losing the offset (`create_task`, `update_task`, bulk create)
+
 ## [2.1.0] - 2026-05-19
 
 ### Fixed

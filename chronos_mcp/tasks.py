@@ -22,7 +22,7 @@ from .exceptions import (
 )
 from .logging_config import setup_logging
 from .models import Task, TaskStatus
-from .utils import ical_to_datetime
+from .utils import ensure_ical_safe, ical_to_datetime
 
 logger = setup_logging()
 
@@ -72,7 +72,7 @@ class TaskManager:
             if description:
                 task.add("description", description)
             if due:
-                task.add("due", due)
+                task.add("due", ensure_ical_safe(due))
             if priority is not None and 1 <= priority <= 9:
                 task.add("priority", priority)
             task.add("status", status.value)
@@ -314,7 +314,7 @@ class TaskManager:
                 if "DUE" in existing_task:
                     del existing_task["DUE"]
                 if due:
-                    existing_task.add("DUE", due)
+                    existing_task.add("DUE", ensure_ical_safe(due))
 
             if priority is not None:
                 if priority and 1 <= priority <= 9:
